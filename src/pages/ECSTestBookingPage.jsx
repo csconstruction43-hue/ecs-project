@@ -1,8 +1,8 @@
 // pages/ECSTestBookingPage.jsx — "Book your ECS Test" exam slot request form.
 // Separate from ECSCardBookingPage.jsx (which is for the physical card
 // application). On submit: the candidate's details are emailed to the team,
-// who confirm the nearest test centre/date and follow up on payment.
-import React, { useState } from 'react'
+// then the candidate can pay the total (£79) instantly via PayPal Smart Buttons.
+import React, { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ClipboardCheck, User, Mail, Phone, MapPin, Calendar,
@@ -11,6 +11,11 @@ import {
 import Seo from '../components/Seo'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
+
+// PayPal Client ID (public). Put it in .env as VITE_PAYPAL_CLIENT_ID (recommended).
+const PAYPAL_CLIENT_ID =
+  import.meta.env.VITE_PAYPAL_CLIENT_ID ||
+  'ARuPIhLcIsJEFV31FGLhKUO2MACA02pk2RQ01dcQO94mzlEtXSGDFELElMVQNQ00b72mxKP1eNGzY6xz'
 
 const TEST_CATEGORIES = [
   'Site Supervisor',
@@ -52,6 +57,8 @@ function ECSTestBookingPage() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [done, setDone] = useState(false)
+  const [paid, setPaid] = useState(false)
+  const [paypalError, setPaypalError] = useState('')
 
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
@@ -96,11 +103,28 @@ function ECSTestBookingPage() {
         <h1 className="text-2xl font-bold text-slate-900 mb-2">Booking request received!</h1>
         <p className="text-slate-500 mb-8">
           Thanks {form.fullName.split(' ')[0] || ''}, we've received your ECS test booking request.
-          Our team will confirm your nearest test centre and time slot by email within 24 hours,
-          along with how to pay the total of <span className="font-semibold text-emerald-600">{money(TOTAL_FEE)}</span>.
+          Pay the total of <span className="font-semibold text-emerald-600">{money(TOTAL_FEE)}</span> below
+          to lock in your slot. Our team will then confirm your nearest test centre and time slot by
+          email within 24 hours.
         </p>
 
-        <div className="mt-2 bg-emerald-50 border border-emerald-200 rounded-xl px-5 py-4 text-left max-w-md mx-auto">
+        {paid ? (
+          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-5 py-4 max-w-md mx-auto text-sm font-semibold">
+            ✅ Payment of {money(TOTAL_FEE)} received. Thank you! We'll confirm your slot by email shortly.
+          </div>
+        ) : (
+          <>
+            <PayPalButtons
+              amount={TOTAL_FEE}
+              description="ECS Test Booking + Booking Assistance"
+              onSuccess={() => { setPaid(true); setPaypalError('') }}
+              onError={() => setPaypalError('PayPal payment failed. Please try again or contact us.')}
+            />
+            {paypalError && <p className="text-rose-500 text-sm mt-2">{paypalError}</p>}
+          </>
+        )}
+
+        <div className="mt-8 bg-emerald-50 border border-emerald-200 rounded-xl px-5 py-4 text-left max-w-md mx-auto">
           <p className="text-sm text-emerald-900">
             <span className="font-semibold">🎁 Bonus:</span> while you wait for your confirmed slot,
             you get free access to our full <span className="font-semibold">ECS mock test bank</span>{' '}
@@ -133,9 +157,9 @@ function ECSTestBookingPage() {
         </div>
         <h1 className="text-3xl font-bold text-slate-900">Book Your ECS Test</h1>
         <p className="text-slate-500 mt-2 max-w-xl mx-auto">
-          Tell us your details and preferred area below. We'll confirm your nearest available
-          test centre and date, then let you pay the total of {money(TOTAL_FEE)} ({money(TEST_FEE)}{' '}
-          test fee + {money(ASSIST_FEE)} booking assistance) to lock in your slot.
+          Tell us your details and preferred area below. Once submitted, you can pay the total of{' '}
+          {money(TOTAL_FEE)} ({money(TEST_FEE)} test fee + {money(ASSIST_FEE)} booking assistance) via
+          PayPal, and we'll confirm your nearest available test centre and date.
         </p>
       </div>
 
@@ -186,8 +210,23 @@ function ECSTestBookingPage() {
           <div className="md:col-span-2">
             <Field label="Anything else we should know? (optional)" icon={ClipboardCheck}>
               <textarea value={form.notes} onChange={update('notes')} rows={3} placeholder="Any access needs, re-sit info, etc."
-                className={inputClass()} />
+                className={inputClass() + ' resize-none'} />
             </Field>
+          </div>
+        </div>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-xl px-5 py-4">
+          <h3 className="text-sm font-bold text-slate-900 mb-3">Payment Summary</h3>
+          <div className="space-y-1.5 text-sm text-slate-600">
+            <div className="flex justify-between">
+              <span>ECS Test Fee</span><span>{money(TEST_FEE)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Booking Assistance</span><span>{money(ASSIST_FEE)}</span>
+            </div>
+            <div className="flex justify-between font-bold text-slate-900 pt-2 mt-2 border-t border-slate-200">
+              <span>Total Payable</span><span>{money(TOTAL_FEE)}</span>
+            </div>
           </div>
         </div>
 
@@ -200,7 +239,7 @@ function ECSTestBookingPage() {
           disabled={submitting}
           className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition"
         >
-          {submitting ? 'Sending...' : `Request My Test Booking`}
+          {submitting ? 'Sending...' : 'Request My Test Booking'}
         </button>
 
         <p className="text-center text-sm text-slate-500">
@@ -227,6 +266,69 @@ function Field({ label, icon: Icon, error, children }) {
       {children}
       {error && <span className="text-xs text-rose-500 mt-1 block">{error}</span>}
     </label>
+  )
+}
+
+// PayPal Smart Buttons — amount is set automatically (no manual typing by the user).
+function PayPalButtons({ amount, description, onSuccess, onError }) {
+  const containerRef = useRef(null)
+  const cbRef = useRef({ onSuccess, onError })
+  cbRef.current = { onSuccess, onError }
+
+  const [sdkReady, setSdkReady] = useState(typeof window !== 'undefined' && !!window.paypal)
+  const [loadError, setLoadError] = useState(false)
+
+  // Load PayPal SDK once
+  useEffect(() => {
+    if (window.paypal) { setSdkReady(true); return }
+    let script = document.getElementById('paypal-sdk')
+    if (!script) {
+      script = document.createElement('script')
+      script.id = 'paypal-sdk'
+      script.src = `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=GBP&intent=capture`
+      script.async = true
+      document.body.appendChild(script)
+    }
+    const onLoad = () => setSdkReady(true)
+    const onErr = () => setLoadError(true)
+    script.addEventListener('load', onLoad)
+    script.addEventListener('error', onErr)
+    return () => {
+      script.removeEventListener('load', onLoad)
+      script.removeEventListener('error', onErr)
+    }
+  }, [])
+
+  // Render the buttons
+  useEffect(() => {
+    if (!sdkReady || !containerRef.current || !window.paypal) return
+    const buttons = window.paypal.Buttons({
+      style: { layout: 'vertical', shape: 'rect', label: 'pay' },
+      createOrder: (data, actions) =>
+        actions.order.create({
+          purchase_units: [{
+            description,
+            amount: { currency_code: 'GBP', value: amount.toFixed(2) },
+          }],
+        }),
+      onApprove: async (data, actions) => {
+        const details = await actions.order.capture()
+        cbRef.current.onSuccess?.(details)
+      },
+      onError: (err) => cbRef.current.onError?.(err),
+    })
+    buttons.render(containerRef.current)
+    return () => { try { buttons.close() } catch { /* ignore */ } }
+  }, [sdkReady, amount, description])
+
+  if (loadError) {
+    return <p className="text-rose-500 text-sm">Could not load PayPal. Please contact us to complete payment.</p>
+  }
+  return (
+    <div className="max-w-xs mx-auto">
+      {!sdkReady && <p className="text-slate-400 text-sm">Loading PayPal...</p>}
+      <div ref={containerRef} />
+    </div>
   )
 }
 
