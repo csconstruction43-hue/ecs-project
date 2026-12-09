@@ -4,17 +4,22 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
   Menu, X, User, LogOut, ChevronDown, Home, FileText, BookOpen,
   CreditCard, Grid, BarChart2, Settings, Award, ClipboardCheck,
-  Users, Crown, Zap, Bot, Shield, Search, ArrowRight, GraduationCap, Calculator, Wrench
+  Users, Crown, Zap, Bot, Shield, Search, ArrowRight, GraduationCap, Calculator, CalendarCheck
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import LanguageSwitcher from './LanguageSwitcher'
 import ThemeToggle from './ThemeToggle'
 import NotificationBell from './NotificationBell'
 
+// Route of the "Book your ECS Test" page (ECSTestBookingPage).
+// Change this one value if your router uses a different path.
+const ECS_TEST_PATH = '/book-ecs-test'
+
 // Lightweight site search index — no backend required, just jumps the user
 // to the right page. Add to this list as new pages are added.
 const SEARCH_INDEX = [
   { label: 'Home', path: '/', keywords: 'home start landing' },
+  { label: 'Book ECS Test', path: ECS_TEST_PATH, keywords: 'ecs test book citb hs&e health safety environment exam slot test centre booking' },
   { label: 'Free Mock Test', path: '/guest-test', keywords: 'mock test free guest exam practice' },
   { label: 'Online Courses (A–Z)', path: '/courses', keywords: 'courses book enroll online level 2 level 3 ev solar' },
   { label: 'My Courses', path: '/my-courses', keywords: 'my courses booked enrolled' },
@@ -29,7 +34,6 @@ const SEARCH_INDEX = [
   { label: 'ECS Cards Explained', path: '/cards', keywords: 'ecs cards types' },
   { label: 'Safety Signs', path: '/safety-signs', keywords: 'safety signs symbols' },
   { label: 'Electrician Calculators', path: '/calculators', keywords: 'calculators ohms law voltage drop cable size three phase vat lux calculator' },
-  { label: 'AM2 Simulator', path: '/am2-simulator', keywords: 'am2 simulator practical assessment safe isolation fault diagnosis inspection testing mock exam' },
   { label: 'Study Material', path: '/study-material', keywords: 'study material revision' },
   { label: 'Video Library', path: '/videos', keywords: 'videos training PPE ladder fire safety' },
   { label: 'Blog', path: '/blog', keywords: 'blog articles news' },
@@ -111,7 +115,7 @@ const Header = () => {
     { path: '/study-material', label: 'Guides', icon: BookOpen },
     { path: '/safety-signs', label: 'Safety Signs', icon: Shield },
     { path: '/calculators', label: 'Calculators', icon: Calculator },
-    { path: '/am2-simulator', label: 'AM2 Simulator', icon: Wrench },
+    { path: ECS_TEST_PATH, label: 'ECS Test', icon: CalendarCheck },
     { path: '/cards', label: 'ECS Cards', icon: CreditCard },
     { path: '/blog', label: 'News', icon: FileText },
     { path: '/pricing', label: 'Pricing', icon: Award },
