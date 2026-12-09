@@ -1,7 +1,8 @@
 // pages/ECSCardBookingPage.jsx — "Book your ECS Card" application form.
 // On submit: the applicant's details (and any uploaded files) are emailed to
-// the team first, then the browser redirects to the PayPal payment link.
-import React, { useState } from 'react'
+// the team first, then the applicant pays via PayPal Smart Buttons (amount auto-filled)
+// or by card via Stripe.
+import React, { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   CreditCard, User, Mail, Phone, Calendar, Briefcase, MapPin, Hash,
@@ -12,8 +13,10 @@ import Seo from '../components/Seo'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
 
-// PayPal payment link the applicant is sent to once their booking details are submitted
-const PAYPAL_LINK = 'https://www.paypal.com/ncp/payment/EFUEBGBW2G86N'
+// PayPal Client ID (public). Put it in .env as VITE_PAYPAL_CLIENT_ID (recommended).
+const PAYPAL_CLIENT_ID =
+  import.meta.env.VITE_PAYPAL_CLIENT_ID ||
+  'ARuPIhLcIsJEFV31FGLhKUO2MACA02pk2RQ01dcQO94mzlEtXSGDFELElMVQNQ00b72mxKP1eNGzY6xz'
 
 const CARD_TYPES = [
   'Site Supervisor',
@@ -81,6 +84,8 @@ function ECSCardBookingPage() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [done, setDone] = useState(false)
+  const [paid, setPaid] = useState(false)
+  const [paypalError, setPaypalError] = useState('')
 
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
@@ -188,24 +193,34 @@ function ECSCardBookingPage() {
           Thanks {form.fullName.split(' ')[0] || ''}, we've sent your ECS card application to our team.
           Choose how you'd like to pay the total of <span className="font-semibold text-blue-600">{money(TOTAL_FEE)}</span> to complete your booking:
         </p>
-        <a
-          href={PAYPAL_LINK}
-          className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold transition"
-        >
-          <CreditCard size={18} /> Pay with PayPal ({money(TOTAL_FEE)})
-        </a>
 
-        <div className="mt-3">
-          <button
-            type="button"
-            onClick={payWithStripe}
-            disabled={stripeLoading}
-            className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white px-6 py-3 rounded-xl font-semibold transition"
-          >
-            <CreditCard size={18} /> {stripeLoading ? 'Redirecting...' : `Pay by Card via Stripe (${money(TOTAL_FEE)})`}
-          </button>
-        </div>
-        {stripeError && <p className="text-rose-500 text-sm mt-2">{stripeError}</p>}
+        {paid ? (
+          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-5 py-4 max-w-md mx-auto text-sm font-semibold">
+            ✅ Payment of {money(TOTAL_FEE)} received. Thank you! We'll be in touch shortly.
+          </div>
+        ) : (
+          <>
+            <PayPalButtons
+              amount={TOTAL_FEE}
+              description="ECS Card Application + Assistance & Verification"
+              onSuccess={() => { setPaid(true); setPaypalError('') }}
+              onError={() => setPaypalError('PayPal payment failed. Please try again or pay by card.')}
+            />
+            {paypalError && <p className="text-rose-500 text-sm mt-2">{paypalError}</p>}
+
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={payWithStripe}
+                disabled={stripeLoading}
+                className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white px-6 py-3 rounded-xl font-semibold transition"
+              >
+                <CreditCard size={18} /> {stripeLoading ? 'Redirecting...' : `Pay by Card via Stripe (${money(TOTAL_FEE)})`}
+              </button>
+            </div>
+            {stripeError && <p className="text-rose-500 text-sm mt-2">{stripeError}</p>}
+          </>
+        )}
 
         <div className="mt-8 bg-emerald-50 border border-emerald-200 rounded-xl px-5 py-4 text-left max-w-md mx-auto">
           <p className="text-sm text-emerald-900">
@@ -493,6 +508,69 @@ function FileField({ label, icon: Icon, error, onChange, file, accept }) {
       {error && <span className="text-xs text-rose-500 mt-1 block">{error}</span>}
       <span className="text-xs text-slate-400 mt-1 block">Max {MAX_FILE_MB}MB — JPG, PNG or PDF.</span>
     </label>
+  )
+}
+
+// PayPal Smart Buttons — amount is set automatically (no manual typing by the user).
+function PayPalButtons({ amount, description, onSuccess, onError }) {
+  const containerRef = useRef(null)
+  const cbRef = useRef({ onSuccess, onError })
+  cbRef.current = { onSuccess, onError }
+
+  const [sdkReady, setSdkReady] = useState(typeof window !== 'undefined' && !!window.paypal)
+  const [loadError, setLoadError] = useState(false)
+
+  // Load PayPal SDK once
+  useEffect(() => {
+    if (window.paypal) { setSdkReady(true); return }
+    let script = document.getElementById('paypal-sdk')
+    if (!script) {
+      script = document.createElement('script')
+      script.id = 'paypal-sdk'
+      script.src = `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=GBP&intent=capture`
+      script.async = true
+      document.body.appendChild(script)
+    }
+    const onLoad = () => setSdkReady(true)
+    const onErr = () => setLoadError(true)
+    script.addEventListener('load', onLoad)
+    script.addEventListener('error', onErr)
+    return () => {
+      script.removeEventListener('load', onLoad)
+      script.removeEventListener('error', onErr)
+    }
+  }, [])
+
+  // Render the buttons
+  useEffect(() => {
+    if (!sdkReady || !containerRef.current || !window.paypal) return
+    const buttons = window.paypal.Buttons({
+      style: { layout: 'vertical', shape: 'rect', label: 'pay' },
+      createOrder: (data, actions) =>
+        actions.order.create({
+          purchase_units: [{
+            description,
+            amount: { currency_code: 'GBP', value: amount.toFixed(2) },
+          }],
+        }),
+      onApprove: async (data, actions) => {
+        const details = await actions.order.capture()
+        cbRef.current.onSuccess?.(details)
+      },
+      onError: (err) => cbRef.current.onError?.(err),
+    })
+    buttons.render(containerRef.current)
+    return () => { try { buttons.close() } catch { /* ignore */ } }
+  }, [sdkReady, amount, description])
+
+  if (loadError) {
+    return <p className="text-rose-500 text-sm">Could not load PayPal. Please use card payment or contact us.</p>
+  }
+  return (
+    <div className="max-w-xs mx-auto">
+      {!sdkReady && <p className="text-slate-400 text-sm">Loading PayPal...</p>}
+      <div ref={containerRef} />
+    </div>
   )
 }
 
