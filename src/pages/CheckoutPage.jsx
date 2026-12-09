@@ -8,7 +8,7 @@ import { PLANS } from "../lib/pricingPlans";
 
 // ---------- Settings ----------
 const PAYPAL_CLIENT_ID =
-  "Afc27Ar06j2wkEWnZ5z4TAchElICCAZ_00S11o-WFd4NGnop1AJul95o3kwKjfMynzjuaNapyV9-iCtD";
+  "ARuPIhLcIsJEFV31FGLhKUO2MACA02pk2RQ01dcQO94mzlEtXSGDFELElMVQNQ00b72mxKP1eNGzY6xz";
 
 // Server endpoint jo payment verify karke access dega (server/index.js me banana hai)
 const CONFIRM_ENDPOINT = "/api/paypal/confirm";
