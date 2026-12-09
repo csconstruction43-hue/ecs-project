@@ -13,7 +13,7 @@ import NotificationBell from './NotificationBell'
 
 // Route of the "Book your ECS Test" page (ECSTestBookingPage).
 // Change this one value if your router uses a different path.
-const ECS_TEST_PATH = '/book-ecs-test'
+const ECS_TEST_PATH = '/ecstestbooking'
 
 // Lightweight site search index — no backend required, just jumps the user
 // to the right page. Add to this list as new pages are added.
