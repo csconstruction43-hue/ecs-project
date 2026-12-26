@@ -39,14 +39,6 @@ const Footer = () => {
     { to: '/contact', label: 'Contact Us' },
   ]
 
-  const socialLinks = [
-    { icon: FaFacebook, href: 'https://facebook.com', label: 'Facebook', color: 'hover:bg-blue-600' },
-    { icon: FaTwitter, href: 'https://x.com', label: 'X (Twitter)', color: 'hover:bg-slate-500' },
-    { icon: FaYoutube, href: 'https://youtube.com', label: 'YouTube', color: 'hover:bg-red-600' },
-    { icon: FaLinkedin, href: 'https://linkedin.com', label: 'LinkedIn', color: 'hover:bg-blue-700' },
-    { icon: FaTiktok, href: 'https://tiktok.com', label: 'TikTok', color: 'hover:bg-gray-800' },
-  ]
-
   const stats = [
     { icon: ClipboardCheck, value: '3000+', label: 'Practice Questions' },
     { icon: Award, value: '11', label: 'ECS Topics Covered' },
