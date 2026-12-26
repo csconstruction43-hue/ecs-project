@@ -1,7 +1,7 @@
 // components/Footer.jsx — Pro redesign
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { Mail, MapPin, Shield, Award, Clock, ChevronRight, Bot, BookOpen, ClipboardCheck, CreditCard, Trophy, FileText, BookOpenCheck, Video, MessageSquare, Zap } from 'lucide-react'
+import { Mail, MapPin, Shield, Award, Clock, ChevronRight, Bot, BookOpen, ClipboardCheck, CreditCard, Trophy, FileText, BookOpenCheck, Video, MessageSquare, Zap, BarChart2 } from 'lucide-react'
 import { FaFacebook, FaTwitter, FaYoutube, FaLinkedin, FaTiktok } from 'react-icons/fa'
 
 const Footer = () => {
@@ -45,15 +45,31 @@ const Footer = () => {
     { icon: Clock, value: '24/7', label: 'Access' },
   ]
 
+  // Apne asli profile URLs yahan daalo. Khali href wale icons nahi dikhenge.
+  const socialLinks = [
+    { icon: FaFacebook, label: 'Facebook', href: '', color: 'hover:bg-blue-600' },
+    { icon: FaTwitter, label: 'Twitter', href: '', color: 'hover:bg-sky-500' },
+    { icon: FaYoutube, label: 'YouTube', href: '', color: 'hover:bg-red-600' },
+    { icon: FaLinkedin, label: 'LinkedIn', href: '', color: 'hover:bg-blue-700' },
+    { icon: FaTiktok, label: 'TikTok', href: '', color: 'hover:bg-pink-600' },
+  ]
+
+  const proFeatures = [
+    { icon: Bot, label: 'AI Study Assistant', desc: 'Chat with AI tutor 24/7' },
+    { icon: ClipboardCheck, label: 'Smart Mock Tests', desc: '50 questions · exam timing' },
+    { icon: BarChart2, label: 'Progress Analytics', desc: 'Track weak areas' },
+    { icon: Shield, label: 'Money-Back Guarantee', desc: '7-day full refund, no questions asked' },
+  ]
+
   return (
     <footer className="bg-gray-950 text-gray-400">
 
       {/* Stats bar */}
       <div className="border-b border-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {stats.map((stat, i) => (
-              <div key={i} className="flex items-center gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-6">
+            {stats.map((stat) => (
+              <div key={stat.label} className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-blue-600/10 rounded-xl flex items-center justify-center shrink-0">
                   <stat.icon size={20} className="text-blue-400" />
                 </div>
@@ -88,9 +104,9 @@ const Footer = () => {
 
             {/* Social links */}
             <div className="flex gap-2 mb-6">
-              {socialLinks.map((s, i) => (
+              {socialLinks.filter((s) => s.href).map((s) => (
                 <a
-                  key={i}
+                  key={s.label}
                   href={s.href}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -119,8 +135,8 @@ const Footer = () => {
           <div>
             <h3 className="text-white font-semibold text-sm uppercase tracking-wider mb-5">Quick Links</h3>
             <ul className="space-y-2.5">
-              {quickLinks.map((link, i) => (
-                <li key={i}>
+              {quickLinks.map((link) => (
+                <li key={link.to}>
                   <Link
                     to={link.to}
                     className="flex items-center gap-2 text-sm text-gray-400 hover:text-blue-400 transition-colors group"
@@ -142,8 +158,8 @@ const Footer = () => {
           <div>
             <h3 className="text-white font-semibold text-sm uppercase tracking-wider mb-5">ECS Card Types</h3>
             <ul className="space-y-2.5">
-              {cardTypes.map((c, i) => (
-                <li key={i}>
+              {cardTypes.map((c) => (
+                <li key={c.to}>
                   <Link
                     to={c.to}
                     className="flex items-center gap-2 text-sm text-gray-400 hover:text-blue-400 transition-colors group"
@@ -160,13 +176,8 @@ const Footer = () => {
           <div>
             <h3 className="text-white font-semibold text-sm uppercase tracking-wider mb-5">Pro Features</h3>
             <div className="space-y-3 mb-6">
-              {[
-                { icon: Bot, label: 'AI Study Assistant', desc: 'Chat with AI tutor 24/7' },
-                { icon: ClipboardCheck, label: 'Smart Mock Tests', desc: '50 questions · exam timing' },
-                { icon: BarChart2Icon, label: 'Progress Analytics', desc: 'Track weak areas' },
-                { icon: Shield, label: 'Money-Back Guarantee', desc: '7-day full refund, no questions asked' },
-              ].map((f, i) => (
-                <div key={i} className="flex items-start gap-2.5">
+              {proFeatures.map((f) => (
+                <div key={f.label} className="flex items-start gap-2.5">
                   <div className="w-7 h-7 bg-blue-600/10 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
                     <f.icon size={13} className="text-blue-400" />
                   </div>
@@ -192,8 +203,8 @@ const Footer = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div className="flex flex-wrap gap-x-5 gap-y-1">
-              {legalLinks.map((l, i) => (
-                <Link key={i} to={l.to} className="text-xs text-gray-500 hover:text-gray-300 transition-colors">{l.label}</Link>
+              {legalLinks.map((l) => (
+                <Link key={l.to} to={l.to} className="text-xs text-gray-500 hover:text-gray-300 transition-colors">{l.label}</Link>
               ))}
             </div>
             <p className="text-xs text-gray-600 text-right">
@@ -214,11 +225,6 @@ const Footer = () => {
       </div>
     </footer>
   )
-}
-
-// Mini BarChart2 icon (lucide doesn't export it by name in some versions)
-function BarChart2Icon({ size, className }) {
-  return <Award size={size} className={className} />
 }
 
 export default Footer
