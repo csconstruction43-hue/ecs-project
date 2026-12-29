@@ -14,6 +14,8 @@ import NotificationBell from './NotificationBell'
 // Route of the "Book your ECS Test" page (ECSTestBookingPage).
 // Change this one value if your router uses a different path.
 const ECS_TEST_PATH = '/ecstestbooking'
+// Route used by "Book Card". Change it if you have a separate card booking page.
+const ECS_CARD_PATH = '/cards'
 
 // Lightweight site search index — no backend required, just jumps the user
 // to the right page. Add to this list as new pages are added.
@@ -42,9 +44,13 @@ const SEARCH_INDEX = [
   { label: 'Contact / Support', path: '/community', keywords: 'contact support help' },
 ]
 
+// Blue pill used by the "Book Test" and "Book Card" buttons
+const PILL = 'flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap text-white bg-gradient-to-r from-indigo-600 to-indigo-700 shadow-md shadow-indigo-200 hover:from-indigo-500 transition-all'
+
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+  const [openBookMenu, setOpenBookMenu] = useState(null)
   const [isScrolled, setIsScrolled] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -77,13 +83,14 @@ const Header = () => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setIsDropdownOpen(false)
       if (searchRef.current && !searchRef.current.contains(e.target)) setIsSearchOpen(false)
+      if (!e.target.closest?.('[data-book-menu]')) setOpenBookMenu(null)
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: kicks off data load on mount
-  useEffect(() => { setIsMenuOpen(false); setIsDropdownOpen(false); setIsSearchOpen(false) }, [location.pathname])
+  useEffect(() => { setIsMenuOpen(false); setIsDropdownOpen(false); setIsSearchOpen(false); setOpenBookMenu(null) }, [location.pathname])
 
   // Keyboard shortcut: Ctrl/Cmd + K opens search, matching the "Ctrl K" hint
   useEffect(() => {
@@ -93,7 +100,7 @@ const Header = () => {
         setIsSearchOpen(true)
         setTimeout(() => searchInputRef.current?.focus(), 0)
       }
-      if (e.key === 'Escape') setIsSearchOpen(false)
+      if (e.key === 'Escape') { setIsSearchOpen(false); setOpenBookMenu(null) }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -108,15 +115,30 @@ const Header = () => {
 
   const handleLogout = () => { logout(); setIsDropdownOpen(false); navigate('/') }
 
+  // Order: Home, Book Test (2nd), Book Card (3rd), then the rest
   const navLinks = [
     { path: '/', label: 'Home', icon: Home },
+    {
+      path: ECS_TEST_PATH, label: 'Book Test', icon: CalendarCheck,
+      items: [
+        { path: ECS_TEST_PATH, label: 'Book ECS Test' },
+        { path: '/guest-test', label: 'Free Mock Test' },
+        { path: '/exam-day-checklist', label: 'Exam Day Checklist' },
+      ],
+    },
+    {
+      path: ECS_CARD_PATH, label: 'Book Card', icon: CreditCard,
+      items: [
+        { path: ECS_CARD_PATH, label: 'ECS Cards' },
+        { path: '/which-ecs-card', label: 'Which Card Do I Need?' },
+        { path: '/ecs-card-info', label: 'ECS Card Info' },
+      ],
+    },
     { path: '/mock-test', label: 'Mock Tests', icon: ClipboardCheck },
     { path: '/courses', label: 'Courses', icon: GraduationCap },
     { path: '/study-material', label: 'Guides', icon: BookOpen },
     { path: '/safety-signs', label: 'Safety Signs', icon: Shield },
     { path: '/calculators', label: 'Calculators', icon: Calculator },
-    { path: ECS_TEST_PATH, label: 'ECS Test', icon: CalendarCheck },
-    { path: '/cards', label: 'ECS Cards', icon: CreditCard },
     { path: '/blog', label: 'News', icon: FileText },
     { path: '/pricing', label: 'Pricing', icon: Award },
   ]
@@ -131,6 +153,38 @@ const Header = () => {
   ]
 
   const isActive = (path) => location.pathname === path
+
+  const renderBookMenu = (link, mobile) => (
+    <div key={link.label} data-book-menu className={mobile ? 'col-span-2' : 'relative mx-1'}>
+      <button
+        type="button"
+        aria-expanded={openBookMenu === link.label}
+        onClick={() => setOpenBookMenu(openBookMenu === link.label ? null : link.label)}
+        className={`${PILL} ${mobile ? 'w-full justify-center' : ''}`}
+      >
+        <link.icon size={16} />
+        {link.label}
+        <ChevronDown size={14} className={`transition-transform ${openBookMenu === link.label ? 'rotate-180' : ''}`} />
+      </button>
+      {openBookMenu === link.label && (
+        <div className={mobile
+          ? 'mt-1 rounded-xl border border-gray-100 p-1'
+          : 'absolute left-0 top-full z-50 mt-2 w-56 rounded-2xl border border-gray-100 bg-white p-1.5 shadow-xl animate-fadeIn'}
+        >
+          {link.items.map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              onClick={() => { setOpenBookMenu(null); setIsMenuOpen(false) }}
+              className="block rounded-xl px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-indigo-50 hover:text-indigo-700"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -382,12 +436,12 @@ const Header = () => {
         {/* Row 2 — nav tabs (desktop) */}
         <div className="hidden xl:block border-t border-gray-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <nav className="flex items-center gap-0.5">
-              {navLinks.map((link) => (
+            <nav className="flex items-center gap-0.5 py-0.5">
+              {navLinks.map((link) => link.items ? renderBookMenu(link, false) : (
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={`flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 transition-all duration-200 ${
+                  className={`flex items-center gap-1.5 whitespace-nowrap px-2.5 py-2.5 text-sm font-medium border-b-2 transition-all duration-200 ${
                     isActive(link.path)
                       ? 'text-blue-600 border-blue-600 font-semibold'
                       : 'text-gray-600 border-transparent hover:text-gray-900 hover:border-gray-200'
@@ -446,13 +500,13 @@ const Header = () => {
                 <LanguageSwitcher compact />
               </div>
               <nav className="grid grid-cols-2 gap-1 mb-3">
-                {navLinks.map((link) => (
+                {navLinks.map((link) => link.items ? renderBookMenu(link, true) : (
                   <Link
                     key={link.path}
                     to={link.path}
                     className={`flex items-center gap-2 px-3 py-2.5 rounded-xl transition-colors text-sm font-medium ${
-                      isActive(link.path) ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-100'
-                    }`}
+                      link.path === '/' ? 'col-span-2' : ''
+                    } ${isActive(link.path) ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-100'}`}
                   >
                     <link.icon size={16} />
                     <span>{link.label}</span>
