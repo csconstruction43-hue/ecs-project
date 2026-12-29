@@ -10,7 +10,7 @@ import {
 import Seo from '../components/Seo'
 
 // Free key from https://web3forms.com (put it in .env as VITE_WEB3FORMS_KEY)
-const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || 'YAHAN_APNI_ACCESS_KEY'
+const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || 'e81169de-db14-4049-b760-f242380fa91b'
 
 // PayPal Client ID (public)
 const PAYPAL_CLIENT_ID =
